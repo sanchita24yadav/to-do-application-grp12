@@ -16,3 +16,17 @@ export interface AdminUser {
 export type AiProvider = "gemini" | "grok";
 export interface AiParsedTask { title: string; description: string | null; priority: Priority; due_date: string | null; provider: AiProvider; }
 export interface AiPlan { summary: string; plan: { task_id: number; title: string; reason: string }[]; provider: AiProvider; }
+export interface Activity {
+  id: number;
+  user_id: number;
+  username: string;
+  task_id: number | null;
+  task_title: string | null;
+  action: string;
+  details: string;
+  timestamp: string;
+}
+export interface ActivityHistoryResponse {
+  activities: Activity[];
+  total: number;
+}
