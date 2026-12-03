@@ -1,11 +1,13 @@
+from datetime import date, datetime, timedelta
+from typing import Optional
 
-from fastapi import APIRouter, Depends, HTTPException
+from fastapi import APIRouter, Depends, HTTPException, Query
 from sqlalchemy import select, func, case
 from sqlalchemy.orm import Session
 from app.schemas import TaskResponse
 
 from app.database import get_db
-from app.models import User, Task, TaskStatus
+from app.models import User, Task, TaskStatus, ActivityLog
 from app.dependencies import require_admin
 
 router = APIRouter(
@@ -127,3 +129,60 @@ def get_user_tasks(
         query = query.filter(Task.status == status)
 
     return query.all()
+
+
+@router.get("/activity-history")
+def get_activity_history(
+    user_id: Optional[int] = None,
+    action: Optional[str] = None,
+    start_date: Optional[date] = None,
+    end_date: Optional[date] = None,
+    limit: int = Query(100, ge=1, le=500),
+    offset: int = Query(0, ge=0),
+    db: Session = Depends(get_db),
+    admin: User = Depends(require_admin),
+):
+    filters = []
+    if user_id is not None:
+        filters.append(ActivityLog.user_id == user_id)
+    if action:
+        filters.append(ActivityLog.action == action.strip().upper())
+    if start_date:
+        filters.append(ActivityLog.created_at >= datetime.combine(start_date, datetime.min.time()))
+    if end_date:
+        # include the whole end day
+        filters.append(
+            ActivityLog.created_at
+            < datetime.combine(end_date + timedelta(days=1), datetime.min.time())
+        )
+
+    total = db.execute(
+        select(func.count(ActivityLog.id)).where(*filters)
+    ).scalar_one()
+
+    rows = db.execute(
+        select(ActivityLog, User.name, Task.title)
+        .join(User, ActivityLog.user_id == User.id)
+        .outerjoin(Task, ActivityLog.task_id == Task.id)  # task may be deleted
+        .where(*filters)
+        .order_by(ActivityLog.created_at.desc(), ActivityLog.id.desc())
+        .limit(limit)
+        .offset(offset)
+    ).all()
+
+    return {
+        "activities": [
+            {
+                "id": log.id,
+                "user_id": log.user_id,
+                "username": username,
+                "task_id": log.task_id,
+                "task_title": task_title,
+                "action": log.action,
+                "details": log.details,
+                "timestamp": log.created_at.isoformat() + "Z",
+            }
+            for log, username, task_title in rows
+        ],
+        "total": total,
+    }
