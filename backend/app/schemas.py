@@ -1,3 +1,4 @@
+
 from datetime import date, datetime
 from typing import Optional, Literal
 
@@ -7,6 +8,7 @@ from pydantic import (
     Field,
     ConfigDict,
     field_validator,
+    field_serializer,
 )
 
 
@@ -90,10 +92,21 @@ class LoginResponse(BaseModel):
 class ActivityLogResponse(BaseModel):
     id: int
     user_id: int
+    username: str
     task_id: Optional[int] = None
     task_title: Optional[str] = None
     action: str
     details: Optional[str] = None
-    created_at: datetime
+    timestamp: datetime
 
     model_config = ConfigDict(from_attributes=True)
+
+    @field_serializer("timestamp")
+    def _timestamp_utc(self, value: datetime) -> str:
+        # same format as the admin API: UTC with a trailing Z
+        return value.isoformat() + "Z"
+
+
+class ActivityListResponse(BaseModel):
+    activities: list[ActivityLogResponse]
+    total: int
