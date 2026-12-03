@@ -1,4 +1,4 @@
-import type { AdminUser, AiParsedTask, AiPlan, AiProvider, Role, Status, Task, TaskInput } from "./types";
+import type { Activity, AdminUser, AiParsedTask, AiPlan, AiProvider, Role, Status, Task, TaskInput } from "./types";
 
 const BASE = import.meta.env.VITE_API_URL ?? "";
 const KEY = "taskly_token";
@@ -87,6 +87,14 @@ export const api = {
     fromApiTask(await req(`/api/tasks/${id}`, { method: UPDATE_METHOD, body: JSON.stringify(toApiBody(t)) })),
   deleteTask: (id: number) => req<void>(`/api/tasks/${id}`, { method: "DELETE" }),
 
+  activity: (p: { limit?: number; offset?: number; action?: string } = {}) => {
+    const qs = new URLSearchParams();
+    if (p.limit) qs.set("limit", String(p.limit));
+    if (p.offset) qs.set("offset", String(p.offset));
+    if (p.action) qs.set("action", p.action);
+    return req<{ activities: Activity[]; total: number }>(`/api/activity?${qs}`);
+  },
+
   // AI features (Gemini / Grok). The API keys live only on the backend.
   aiParseTask: (text: string, provider?: AiProvider) =>
     req<AiParsedTask>("/api/ai/parse-task", { method: "POST", body: JSON.stringify({ text, provider }) }),
@@ -103,4 +111,9 @@ export const api = {
     })),
   adminUserTasks: async (userId: number, status?: string) =>
     (await req<unknown[]>(`/api/admin/users/${userId}/tasks${status ? `?status=${STATUS_TO_API[status as Status] ?? status}` : ""}`)).map(fromApiTask),
+  adminActivity: (p: { user_id?: string; action?: string; start_date?: string; end_date?: string; limit?: number; offset?: number } = {}) => {
+    const qs = new URLSearchParams();
+    Object.entries(p).forEach(([key, value]) => { if (value) qs.set(key, String(value)); });
+    return req<{ activities: Activity[]; total: number }>(`/api/admin/activity-history?${qs}`);
+  },
 };

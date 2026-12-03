@@ -10,14 +10,18 @@ import Tasks from "./pages/Tasks";
 import AdminOverview from "./pages/admin/AdminOverview";
 import AdminUsers from "./pages/admin/AdminUsers";
 import AdminUserTasks from "./pages/admin/AdminUserTasks";
+import ActivityHistory from "./pages/ActivityHistory";
+import AdminActivity from "./pages/admin/AdminActivity";
 
 const home = (role: Role) => (role === "admin" ? "/admin" : "/");
 
 function pageInfo(path: string): [string, string] {
   if (path === "/admin") return ["Overview", "Progress of every user at a glance."];
   if (path === "/admin/users") return ["Users", "All registered users and their tasks."];
+  if (path === "/admin/activity") return ["Activity History", "Audit task changes across all users."];
   if (path.startsWith("/admin/users/")) return ["User tasks", "Read-only view of this user's tasks."];
   if (path === "/tasks") return ["All Tasks", "Search, filter and manage your tasks."];
+  if (path === "/activity") return ["Activity History", "A timeline of changes to your tasks."];
   return ["Dashboard", "Here is your productivity overview."];
 }
 
@@ -42,11 +46,13 @@ function Protected({ role: required }: { role: Role }) {
           <>
             <NavLink className="nav" to="/admin" end onClick={close}><span className="nav-icon">▦</span>Overview</NavLink>
             <NavLink className="nav" to="/admin/users" onClick={close}><span className="nav-icon">☷</span>Users</NavLink>
+            <NavLink className="nav" to="/admin/activity" onClick={close}><span className="nav-icon">◷</span>Activity History</NavLink>
           </>
         ) : (
           <>
             <NavLink className="nav" to="/" end onClick={close}><span className="nav-icon">▦</span>Dashboard</NavLink>
             <NavLink className="nav" to="/tasks" end onClick={close}><span className="nav-icon">☷</span>All Tasks</NavLink>
+            <NavLink className="nav" to="/activity" onClick={close}><span className="nav-icon">◷</span>Activity History</NavLink>
             <button className="nav" onClick={() => { close(); navigate("/tasks?new=1"); }}><span className="nav-icon">＋</span>Add a Task</button>
           </>
         )}
@@ -89,12 +95,14 @@ export default function App() {
       <Route element={<Protected role="user" />}>
         <Route path="/" element={<Dashboard />} />
         <Route path="/tasks" element={<Tasks />} />
+        <Route path="/activity" element={<ActivityHistory />} />
       </Route>
 
       <Route element={<Protected role="admin" />}>
         <Route path="/admin" element={<AdminOverview />} />
         <Route path="/admin/users" element={<AdminUsers />} />
         <Route path="/admin/users/:id" element={<AdminUserTasks />} />
+        <Route path="/admin/activity" element={<AdminActivity />} />
       </Route>
 
       <Route path="*" element={<Navigate to={loggedIn ? home(role) : "/login"} replace />} />
