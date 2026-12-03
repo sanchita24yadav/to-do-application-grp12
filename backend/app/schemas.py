@@ -86,3 +86,14 @@ class LoginResponse(BaseModel):
     token_type: str = "bearer"
     name: str
     role: str
+
+class ActivityLogResponse(BaseModel):
+    id: int
+    user_id: int
+    task_id: Optional[int] = None
+    task_title: Optional[str] = None
+    action: str
+    details: Optional[str] = None
+    created_at: datetime
+
+    model_config = ConfigDict(from_attributes=True)
