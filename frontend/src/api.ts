@@ -1,4 +1,7 @@
-import type { AdminUser, AiParsedTask, AiPlan, AiProvider, Role, Status, Task, TaskInput } from "./types";
+import type {
+  AdminUser, Activity, ActivityHistoryResponse,
+  AiParsedTask, AiPlan, AiProvider, Role, Status, Task, TaskInput
+} from "./types";
 
 const BASE = import.meta.env.VITE_API_URL ?? "";
 const KEY = "taskly_token";
@@ -103,5 +106,26 @@ export const api = {
       total: u.total ?? (u.pending ?? 0) + (u.in_progress ?? 0) + (u.completed ?? 0),
     })),
   adminUserTasks: async (userId: number, status?: string) =>
-    (await req<unknown[]>(`/api/admin/users/${userId}/tasks${status ? `?status=${STATUS_TO_API[status as Status] ?? status}` : ""}`)).map(fromApiTask),
+  (await req<unknown[]>(`/api/admin/users/${userId}/tasks${status ? `?status=${STATUS_TO_API[status as Status] ?? status}` : ""}`)).map(fromApiTask),
+
+    
+  adminActivityHistory: (filters: {
+    user_id?: number;
+    action?: string;
+    start_date?: string;
+    end_date?: string;
+  } = {}) => {
+    const qs = new URLSearchParams();
+
+    if (filters.user_id) qs.set("user_id", String(filters.user_id));
+    if (filters.action) qs.set("action", filters.action);
+    if (filters.start_date) qs.set("start_date", filters.start_date);
+    if (filters.end_date) qs.set("end_date", filters.end_date);
+
+    const query = qs.toString();
+
+    return req<ActivityHistoryResponse>(
+      `/api/admin/activity-history${query ? `?${query}` : ""}`
+    );
+  },
 };
