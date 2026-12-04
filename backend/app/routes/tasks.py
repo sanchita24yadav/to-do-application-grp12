@@ -4,11 +4,21 @@ from fastapi import APIRouter, Depends, HTTPException
 from sqlalchemy.orm import Session
 
 from app.database import get_db
-from app.models import Task, Category, User
+from app.models import Task, Category, User, ActivityLog
 from app.dependencies import get_current_user
 from app.schemas import TaskCreate, TaskUpdate, TaskResponse
 
 router = APIRouter(prefix="/api/tasks", tags=["Tasks"])
+
+
+def log_activity(db: Session, user_id: int, action: str, task: Task, details: str) -> None:
+    """Add an audit record in the same transaction as the task change."""
+    db.add(ActivityLog(
+        user_id=user_id,
+        task_id=task.id,
+        action=action,
+        details=details,
+    ))
 
 
 # CREATE TASK
@@ -30,6 +40,8 @@ def create_task(
 
     new_task = Task(**task.model_dump(), user_id=current_user.id)
     db.add(new_task)
+    db.flush()
+    log_activity(db, current_user.id, "TASK_CREATED", new_task, f'Task created: "{new_task.title}"')
     db.commit()
     db.refresh(new_task)
 
@@ -97,6 +109,8 @@ def update_task(
         raise HTTPException(status_code=404, detail="Task not found")
 
     updates = task_data.model_dump(exclude_unset=True)
+    previous_status = task.status
+    changed_fields = [key for key, value in updates.items() if getattr(task, key) != value]
 
     if updates.get("category_id") is not None:
         category = db.query(Category).filter(
@@ -109,6 +123,16 @@ def update_task(
 
     for key, value in updates.items():
         setattr(task, key, value)
+
+    if "status" in updates and task.status != previous_status:
+        current_status = getattr(task.status, "value", task.status)
+        old_status = getattr(previous_status, "value", previous_status)
+        action = "TASK_COMPLETED" if current_status == "Completed" else "TASK_STATUS_CHANGED"
+        details = f'Status changed from {old_status} to {current_status}: "{task.title}"'
+        log_activity(db, current_user.id, action, task, details)
+    elif changed_fields:
+        log_activity(db, current_user.id, "TASK_UPDATED", task,
+                     f'Task updated ({", ".join(changed_fields)}): "{task.title}"')
 
     db.commit()
     db.refresh(task)
@@ -131,6 +155,13 @@ def delete_task(
     if not task:
         raise HTTPException(status_code=404, detail="Task not found")
 
+    title = task.title
+    db.add(ActivityLog(
+        user_id=current_user.id,
+        task_id=task.id,
+        action="TASK_DELETED",
+        details=f'Task deleted: "{title}"',
+    ))
     db.delete(task)
     db.commit()
 
