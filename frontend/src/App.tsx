@@ -102,8 +102,8 @@ export default function App() {
         <Route path="/admin" element={<AdminOverview />} />
         <Route path="/admin/users" element={<AdminUsers />} />
         <Route path="/admin/users/:id" element={<AdminUserTasks />} />
-      </Route>
-      <Route path="/admin/activity" element={<AdminActivity />} />
+        <Route path="/admin/activity" element={<AdminActivity />} />
+      </Route>  
 
       <Route path="*" element={<Navigate to={loggedIn ? home(role) : "/login"} replace />} />
     </Routes>

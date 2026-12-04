@@ -45,9 +45,11 @@ export default function AdminActivity() {
 
         <select value={action} onChange={(e) => setAction(e.target.value)}>
           <option value="">All actions</option>
-          <option value="CREATED">Created</option>
-          <option value="UPDATED">Updated</option>
-          <option value="DELETED">Deleted</option>
+          <option value="TASK_CREATED">Task Created</option>
+          <option value="TASK_UPDATED">Task Updated</option>
+          <option value="TASK_STATUS_CHANGED">Task Status Changed</option>
+          <option value="TASK_COMPLETED">Task Completed</option>
+          <option value="TASK_DELETED">Task Deleted</option>
         </select>
 
         <input
