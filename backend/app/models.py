@@ -62,6 +62,7 @@ class User(Base):
 
     categories: Mapped[List["Category"]] = relationship("Category", back_populates="user", cascade="all, delete-orphan")
     tasks: Mapped[List["Task"]] = relationship("Task", back_populates="user", cascade="all, delete-orphan")
+    activity_logs: Mapped[List["ActivityLog"]] = relationship("ActivityLog", back_populates="user", cascade="all, delete-orphan")
 
 class Category(Base):
     __tablename__ = "categories"
@@ -122,3 +123,34 @@ class Task(Base):
 
     user: Mapped["User"] = relationship("User", back_populates="tasks")
     category: Mapped[Optional["Category"]] = relationship("Category", back_populates="tasks")
+    activity_logs: Mapped[List["ActivityLog"]] = relationship("ActivityLog", back_populates="task")
+
+class ActivityLog(Base):
+    __tablename__ = "activity_logs"
+    __table_args__ = (
+        Index("idx_activity_logs_user_time", "user_id", "created_at"),
+        Index("idx_activity_logs_task_time", "task_id", "created_at"),
+        Index("idx_activity_logs_created_at", "created_at"),
+    )
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
+    user_id: Mapped[int] = mapped_column(
+        Integer,
+        ForeignKey("users.id", ondelete="CASCADE", name="fk_activity_logs_user"),
+        nullable=False,
+    )
+    task_id: Mapped[Optional[int]] = mapped_column(
+        Integer,
+        ForeignKey("tasks.id", ondelete="SET NULL", name="fk_activity_logs_task"),
+        nullable=True,
+    )
+    action: Mapped[str] = mapped_column(String(64), nullable=False)
+    details: Mapped[Optional[str]] = mapped_column(Text, nullable=True)
+    created_at: Mapped[datetime] = mapped_column(
+        TIMESTAMP,
+        server_default=func.current_timestamp(),
+        nullable=False,
+    )
+
+    user: Mapped["User"] = relationship("User", back_populates="activity_logs")
+    task: Mapped[Optional["Task"]] = relationship("Task", back_populates="activity_logs")

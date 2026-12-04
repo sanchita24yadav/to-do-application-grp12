@@ -35,3 +35,17 @@ CREATE TABLE IF NOT EXISTS `tasks` (
     INDEX `idx_tasks_user_due_date` (`user_id`, `due_date`),
     INDEX `idx_tasks_user_title` (`user_id`, `title`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+CREATE TABLE IF NOT EXISTS `activity_logs` (
+    `id` INT AUTO_INCREMENT PRIMARY KEY,
+    `user_id` INT NOT NULL,
+    `task_id` INT NULL,
+    `action` VARCHAR(64) NOT NULL,
+    `details` TEXT NULL,
+    `created_at` TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    CONSTRAINT `fk_activity_logs_user` FOREIGN KEY (`user_id`) REFERENCES `users` (`id`) ON DELETE CASCADE,
+    CONSTRAINT `fk_activity_logs_task` FOREIGN KEY (`task_id`) REFERENCES `tasks` (`id`) ON DELETE SET NULL,
+    INDEX `idx_activity_logs_user_time` (`user_id`, `created_at`),
+    INDEX `idx_activity_logs_task_time` (`task_id`, `created_at`),
+    INDEX `idx_activity_logs_created_at` (`created_at`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;

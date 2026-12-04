@@ -77,6 +77,7 @@ export const api = {
   adminLogin: (email: string, password: string) => jsonLogin("/api/auth/admin/login", email, password),
   /** Who the token belongs to; the role here comes from the server, not from the browser. */
   me: () => req<{ id: number; name: string; email: string; role: string }>("/api/auth/me"),
+  listActivity: () => req<unknown>("/api/activity"),
 
   listTasks: async (p: { status?: string; q?: string; sort?: string } = {}) => {
     const qs = new URLSearchParams();
